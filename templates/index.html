@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>NEON BOT - IG Auto Reply</title>
+    <style>
+        body {
+            background: linear-gradient(135deg, #0b0719 0%, #1a0b2e 50%, #09192f 100%);
+            color: #fff;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            margin: 0;
+            padding: 20px;
+            display: flex;
+            justify-content: center;
+        }
+        .container {
+            width: 100%;
+            max-width: 450px;
+            background: rgba(18, 12, 36, 0.85);
+            border: 2px solid #7b2cbf;
+            border-radius: 20px;
+            padding: 25px;
+            box-shadow: 0 0 25px rgba(157, 78, 221, 0.4);
+        }
+        h1 {
+            text-align: center;
+            font-size: 28px;
+            letter-spacing: 3px;
+            background: linear-gradient(90deg, #00f5d4, #ff007f);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            margin-bottom: 20px;
+        }
+        label {
+            display: block;
+            font-size: 12px;
+            font-weight: bold;
+            letter-spacing: 1px;
+            margin-top: 14px;
+            margin-bottom: 6px;
+            color: #00f5d4;
+        }
+        label.pink { color: #ff2a85; }
+        label.gold { color: #ffbe0b; }
+        input, textarea {
+            width: 100%;
+            box-sizing: border-box;
+            background: rgba(10, 6, 24, 0.9);
+            border: 1.5px solid #5a189a;
+            border-radius: 10px;
+            padding: 12px;
+            color: #fff;
+            font-size: 14px;
+            outline: none;
+            transition: 0.3s;
+        }
+        input:focus, textarea:focus {
+            border-color: #00f5d4;
+            box-shadow: 0 0 10px rgba(0, 245, 212, 0.4);
+        }
+        .btn {
+            width: 100%;
+            padding: 14px;
+            border: none;
+            border-radius: 12px;
+            font-size: 16px;
+            font-weight: bold;
+            letter-spacing: 1.5px;
+            cursor: pointer;
+            margin-top: 15px;
+            transition: 0.3s;
+        }
+        .btn-start {
+            background: linear-gradient(90deg, #00f5d4, #00bbf9);
+            color: #050510;
+            box-shadow: 0 0 15px rgba(0, 245, 212, 0.5);
+        }
+        .btn-stop {
+            background: linear-gradient(90deg, #ff0055, #ff2a85);
+            color: #fff;
+            box-shadow: 0 0 15px rgba(255, 0, 85, 0.5);
+        }
+        .logs-title {
+            text-align: center;
+            color: #00f5d4;
+            font-size: 14px;
+            letter-spacing: 2px;
+            margin-top: 25px;
+        }
+        .logs-box {
+            background: #070412;
+            border: 1px solid #3c096c;
+            border-radius: 10px;
+            padding: 12px;
+            height: 150px;
+            overflow-y: auto;
+            font-family: monospace;
+            font-size: 12px;
+            color: #a9def9;
+            margin-top: 8px;
+        }
+        .status-badge {
+            text-align: center;
+            font-size: 12px;
+            margin-bottom: 10px;
+            color: #ffbe0b;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>NEON BOT</h1>
+        <div class="status-badge" id="statusText">
+            STATUS: {{ "🟢 RUNNING" if state.running else "🔴 STOPPED" }}
+        </div>
+
+        <label>INSTAGRAM ACCESS TOKEN</label>
+        <input type="password" id="access_token" placeholder="Meta Access Token यहाँ पेस्ट करें" value="{{ state.access_token }}">
+
+        <label class="pink">WEBHOOK VERIFY TOKEN</label>
+        <input type="text" id="verify_token" value="{{ state.verify_token }}">
+
+        <label class="gold">TRIGGER KEYWORD (खास शब्द)</label>
+        <input type="text" id="keyword" placeholder="जैसे: help, price, link" value="{{ state.keyword }}">
+
+        <label>KEYWORD REPLY (खास शब्द का जवाब)</label>
+        <textarea id="keyword_reply" rows="2">{{ state.keyword_reply }}</textarea>
+
+        <label class="pink">DEFAULT AUTO-REPLY (बाकी मैसेज का जवाब)</label>
+        <textarea id="default_reply" rows="2">{{ state.default_reply }}</textarea>
+
+        <button class="btn btn-start" onclick="controlBot('start')">START</button>
+        <button class="btn btn-stop" onclick="controlBot('stop')">STOP</button>
+
+        <div class="logs-title">LIVE LOGS</div>
+        <div class="logs-box" id="logsBox">
+            {% for log in state.logs %}
+                <div>{{ log }}</div>
+            {% endfor %}
+        </div>
+    </div>
+
+    <script>
+        function controlBot(action) {
+            const payload = {
+                action: action,
+                access_token: document.getElementById('access_token').value,
+                verify_token: document.getElementById('verify_token').value,
+                keyword: document.getElementById('keyword').value,
+                keyword_reply: document.getElementById('keyword_reply').value,
+                default_reply: document.getElementById('default_reply').value
+            };
+
+            fetch('/update', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(payload)
+            })
+            .then(res => res.json())
+            .then(data => {
+                document.getElementById('statusText').innerText = data.running ? "STATUS: 🟢 RUNNING" : "STATUS: 🔴 STOPPED";
+                renderLogs(data.logs);
+            });
+        }
+
+        function renderLogs(logs) {
+            const box = document.getElementById('logsBox');
+            box.innerHTML = logs.map(l => `<div>${l}</div>`).join('');
+        }
+
+        setInterval(() => {
+            fetch('/logs')
+                .then(res => res.json())
+                .then(data => {
+                    document.getElementById('statusText').innerText = data.running ? "STATUS: 🟢 RUNNING" : "STATUS: 🔴 STOPPED";
+                    renderLogs(data.logs);
+                });
+        }, 4000);
+    </script>
+</body>
+</html>
