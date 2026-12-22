@@ -91,7 +91,9 @@ def send_instagram_dm(recipient_id, text):
         add_log("⚠️ Error: Access Token खाली है!")
         return
 
-    url = "https://instagram.com"
+        host = "instagram.com"
+    path = "/v21.0/me/messages"
+    url = f"https://{host}{path}"
     headers = {
         "Authorization": f"Bearer {bot_state['access_token']}",
         "Content-Type": "application/json"
